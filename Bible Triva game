@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bible Trivia Game</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Use Inter font */
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom styles for answer buttons */
+        .answer-btn {
+            transition: all 0.2s ease-in-out;
+        }
+
+        .answer-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .answer-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.9;
+        }
+
+        /* Correct/Incorrect answer styles */
+        .answer-btn.correct {
+            background-color: #d1fae5; /* Tailwind green-100 */
+            border-color: #10b981; /* Tailwind green-500 */
+            color: #065f46; /* Tailwind green-800 */
+        }
+
+        .answer-btn.incorrect {
+            background-color: #fee2e2; /* Tailwind red-100 */
+            border-color: #ef4444; /* Tailwind red-500 */
+            color: #991b1b; /* Tailwind red-800 */
+        }
+
+        /* Custom feedback modal */
+        #feedback-modal {
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+
+        /* Simple loading spinner */
+        .loader {
+            border: 4px solid #f3f3f3; /* Light grey */
+            border-top: 4px solid #b45309; /* Tailwind amber-700 */
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-amber-50 text-gray-800 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Game Container -->
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl p-6 md:p-10">
+
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center">
+            <h1 class="text-4xl font-bold text-amber-900 mb-4">Bible Trivia</h1>
+            <p class="text-lg text-gray-600 mb-8">Test your knowledge of the scriptures!</p>
+            <p class="text-xl font-semibold text-gray-800 mb-6">Choose your difficulty:</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+                <button id="start-easy-btn" data-difficulty="easy" class="difficulty-btn w-full bg-green-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-green-700 transition duration-300 transform hover:scale-105">
+                    Easy
+                </button>
+                <button id="start-medium-btn" data-difficulty="medium" class="difficulty-btn w-full bg-yellow-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-yellow-700 transition duration-300 transform hover:scale-105">
+                    Medium
+                </button>
+                <button id="start-hard-btn" data-difficulty="hard" class="difficulty-btn w-full bg-red-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-red-700 transition duration-300 transform hover:scale-105">
+                    Hard
+                </button>
+                <button id="start-mixed-btn" data-difficulty="mixed" class="difficulty-btn w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-blue-700 transition duration-300 transform hover:scale-105">
+                    Mixed (All 100)
+                </button>
+            </div>
+            
+            <hr class="my-6 border-amber-200">
+
+            <!-- Game History Tracking -->
+            <div class="mt-8">
+                <h2 class="text-2xl font-bold text-amber-900 mb-4">Last 5 Games</h2>
+                <div id="history-list" class="text-center">
+                    <p class="text-center text-gray-500 italic">Loading history...</p>
+                </div>
+            </div>
+            
+            <p id="user-id-display" class="text-xs mt-4 text-gray-400">User ID: Loading...</p>
+        </div>
+
+        <!-- Game Screen (Hidden by default) -->
+        <div id="game-screen" class="hidden">
+            <!-- Header with Score and Question Count -->
+            <div class="flex justify-between items-center mb-6">
+                <div id="score-display" class="text-lg font-semibold text-gray-700">Score: 0</div>
+                <div id="question-counter" class="text-lg font-semibold text-gray-700">Question 1 / 100</div>
+            </div>
+
+            <!-- Question Text -->
+            <h2 id="question-text" class="text-2xl font-bold text-gray-900 mb-8 min-h-[100px]">
+                Loading question...
+            </h2>
+
+            <!-- Answer Buttons -->
+            <div id="answer-buttons" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Answer buttons will be generated by JS -->
+            </div>
+        </div>
+
+        <!-- Results Screen (Hidden by default) -->
+        <div id="results-screen" class="hidden text-center">
+            <h1 class="text-4xl font-bold text-amber-900 mb-4">Quiz Complete!</h1>
+            <p id="final-score-text" class="text-2xl text-gray-700 mb-6">
+                You got 0 out of 100 correct!
+            </p>
+            <p id="final-message" class="text-lg text-gray-600 mb-8">
+                Great effort!
+            </p>
+            <button id="restart-btn" class="w-full bg-amber-600 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:bg-amber-700 transition duration-300 transform hover:scale-105">
+                Play Again
+            </button>
+        </div>
+
+    </div>
+
+    <!-- Custom Feedback Modal (Hidden by default) -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 opacity-0 invisible z-50 overflow-y-auto">
+        <div id="feedback-content" class="bg-white rounded-lg shadow-xl p-6 md:p-8 text-center max-w-sm w-full m-auto">
+            <h3 id="feedback-text" class="text-3xl font-bold mb-4">Correct!</h3>
+            
+            <!-- Gemini Explanation Container -->
+            <div id="explanation-container" class="text-left text-gray-700 my-4 hidden">
+                <h4 class="font-bold text-lg text-amber-800 mb-2">Explanation:</h4>
+                <div id="explanation-loading" class="loader"></div>
+                <p id="explanation-text" class="text-base"></p>
+            </div>
+            
+            <!-- Modal Buttons -->
+            <div class="flex flex-col gap-3">
+                <button id="feedback-close-btn" class="w-full bg-amber-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-amber-700 transition duration-300">
+                    Next Question
+                </button>
+                <button id="explain-btn" class="w-full bg-blue-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-blue-700 transition duration-300">
+                    ✨ Explain Answer
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script type="module">
+        // --- Firebase Imports ---
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, getDocs, deleteDoc, doc, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase State ---
+        let db;
+        let auth;
+        let userId = null;
+        const HISTORY_LIMIT = 5;
+
+        // --- DOM Elements ---
+        const startScreen = document.getElementById('start-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const resultsScreen = document.getElementById('results-screen');
+
+        const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+        const restartButton = document.getElementById('restart-btn');
+
+        const scoreDisplay = document.getElementById('score-display');
+        const questionCounter = document.getElementById('question-counter');
+        const questionText = document.getElementById('question-text');
+        const answerButtonsContainer = document.getElementById('answer-buttons');
+
+        const finalScoreText = document.getElementById('final-score-text');
+        const finalMessage = document.getElementById('final-message');
+
+        const feedbackModal = document.getElementById('feedback-modal');
+        const feedbackContent = document.getElementById('feedback-content');
+        const feedbackText = document.getElementById('feedback-text');
+        const feedbackCloseButton = document.getElementById('feedback-close-btn');
+        
+        // Gemini feature elements
+        const explainButton = document.getElementById('explain-btn');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationLoading = document.getElementById('explanation-loading');
+        const explanationText = document.getElementById('explanation-text');
+        
+        // History/Auth elements
+        const historyList = document.getElementById('history-list');
+        const userIdDisplay = document.getElementById('user-id-display');
+
+        // --- Game State ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let shuffledQuestions = [];
+        let currentQuestionForExplanation = "";
+        let currentAnswerForExplanation = "";
+        let selectedDifficulty = 'mixed'; // Tracks the current game's difficulty
+
+        // --- Trivia Questions (100 Total) ---
+        const allQuestions = [
+            // --- Easy Questions (Initial 10) ---
+            {
+                question: "How many disciples did Jesus have?",
+                difficulty: "easy",
+                answers: [
+                    { text: "10", correct: false },
+                    { text: "7", correct: false },
+                    { text: "12", correct: true },
+                    { text: "5", correct: false }
+                ]
+            },
+            {
+                question: "Who built the ark to survive the great flood?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Noah", correct: true },
+                    { text: "Adam", correct: false },
+                    { text: "Abraham", correct: false },
+                    { text: "Solomon", correct: false }
+                ]
+            },
+            {
+                question: "Where was Jesus born?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Jerusalem", correct: false },
+                    { text: "Nazareth", correct: false },
+                    { text: "Galilee", correct: false },
+                    { text: "Bethlehem", correct: true }
+                ]
+            },
+            {
+                question: "What was the name of the giant that David killed with a slingshot?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Goliath", correct: true },
+                    { text: "Saul", correct: false },
+                    { text: "Og", correct: false },
+                    { text: "Nebuchadneadnezzar", correct: false }
+                ]
+            },
+            {
+                question: "Who was the first man created by God?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Adam", correct: true },
+                    { text: "Abel", correct: false },
+                    { text: "Enoch", correct: false },
+                    { text: "Seth", correct: false }
+                ]
+            },
+            {
+                question: "Who led the Israelites out of Egypt?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Joseph", correct: false },
+                    { text: "Moses", correct: true },
+                    { text: "Joshua", correct: false },
+                    { text: "Aaron", correct: false }
+                ]
+            },
+            {
+                question: "What did God create on the first day according to Genesis?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Sun, Moon, and Stars", correct: false },
+                    { text: "Land and Sea", correct: false },
+                    { text: "Light and Darkness", correct: true },
+                    { text: "Birds and Fish", correct: false }
+                ]
+            },
+            {
+                question: "Which city's walls fell after the Israelites marched around it?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Babylon", correct: false },
+                    { text: "Jericho", correct: true },
+                    { text: "Tyre", correct: false },
+                    { text: "Sodom", correct: false }
+                ]
+            },
+            {
+                question: "What was the occupation of four of Jesus's first disciples?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Tax collectors", correct: false },
+                    { text: "Carpenters", correct: false },
+                    { text: "Shepherds", correct: false },
+                    { text: "Fishermen", correct: true }
+                ]
+            },
+            {
+                question: "Which gospel is not one of the Synoptic Gospels?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Matthew", correct: false },
+                    { text: "Mark", correct: false },
+                    { text: "Luke", correct: false },
+                    { text: "John", correct: true }
+                ]
+            },
+            
+            // --- Easy Questions (Added 25) ---
+            {
+                question: "In what garden did Jesus pray before his crucifixion?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Garden of Eden", correct: false },
+                    { text: "Gethsemane", correct: true },
+                    { text: "Hanging Gardens", correct: false },
+                    { text: "Valley of Kidron", correct: false }
+                ]
+            },
+            {
+                question: "Who betrayed Jesus for 30 pieces of silver?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Peter", correct: false },
+                    { text: "Judas Iscariot", correct: true },
+                    { text: "Thomas", correct: false },
+                    { text: "Matthew", correct: false }
+                ]
+            },
+            {
+                question: "What sign did God give Noah that he would never flood the earth again?",
+                difficulty: "easy",
+                answers: [
+                    { text: "A Dove", correct: false },
+                    { text: "A Burning Bush", correct: false },
+                    { text: "A Rainbow", correct: true },
+                    { text: "A Pillar of Cloud", correct: false }
+                ]
+            },
+            {
+                question: "How many days and nights did Jesus fast in the wilderness?",
+                difficulty: "easy",
+                answers: [
+                    { text: "7", correct: false },
+                    { text: "40", correct: true },
+                    { text: "12", correct: false },
+                    { text: "3", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of Jesus's earthly mother?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Elizabeth", correct: false },
+                    { text: "Sarah", correct: false },
+                    { text: "Mary", correct: true },
+                    { text: "Martha", correct: false }
+                ]
+            },
+            {
+                question: "Which animal spoke to Balaam?",
+                difficulty: "easy",
+                answers: [
+                    { text: "A Goat", correct: false },
+                    { text: "A Donkey", correct: true },
+                    { text: "A Serpent", correct: false },
+                    { text: "A Lion", correct: false }
+                ]
+            },
+            {
+                question: "What river was Jesus baptized in?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Tigris", correct: false },
+                    { text: "Jordan River", correct: true },
+                    { text: "Euphrates", correct: false },
+                    { text: "Nile River", correct: false }
+                ]
+            },
+            {
+                question: "How many books are in the New Testament?",
+                difficulty: "easy",
+                answers: [
+                    { text: "39", correct: false },
+                    { text: "66", correct: false },
+                    { text: "27", correct: true },
+                    { text: "45", correct: false }
+                ]
+            },
+            {
+                question: "Who was the first person to see the resurrected Jesus?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Peter", correct: false },
+                    { text: "Mary Magdalene", correct: true },
+                    { text: "Thomas", correct: false },
+                    { text: "John", correct: false }
+                ]
+            },
+            {
+                question: "What object did the Israelites follow through the wilderness during the day?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Pillar of Fire", correct: false },
+                    { text: "Pillar of Cloud", correct: true },
+                    { text: "A star", correct: false },
+                    { text: "The Ark of the Covenant", correct: false }
+                ]
+            },
+            {
+                question: "What job did Zacchaeus have?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Fisherman", correct: false },
+                    { text: "Carpenter", correct: false },
+                    { text: "Tax Collector", correct: true },
+                    { text: "Shepherd", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the garden where Adam and Eve lived?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Gilead", correct: false },
+                    { text: "Gethsemane", correct: false },
+                    { text: "Eden", correct: true },
+                    { text: "Cana", correct: false }
+                ]
+            },
+            {
+                question: "What animal did Jesus ride into Jerusalem just before the Passover?",
+                difficulty: "easy",
+                answers: [
+                    { text: "A Horse", correct: false },
+                    { text: "A Camel", correct: false },
+                    { text: "A Donkey (Colt)", correct: true },
+                    { text: "A Chariot", correct: false }
+                ]
+            },
+            {
+                question: "What city was Paul traveling to when he encountered Jesus?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Rome", correct: false },
+                    { text: "Damascus", correct: true },
+                    { text: "Antioch", correct: false },
+                    { text: "Corinth", correct: false }
+                ]
+            },
+            {
+                question: "Who was saved from the fiery furnace?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Daniel", correct: false },
+                    { text: "The three friends (Shadrach, Meshach, Abednego)", correct: true },
+                    { text: "Elijah", correct: false },
+                    { text: "Elisha", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the promised land?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Egypt", correct: false },
+                    { text: "Babylon", correct: false },
+                    { text: "Canaan", correct: true },
+                    { text: "Ur", correct: false }
+                ]
+            },
+            {
+                question: "Which of the following is one of the Ten Plagues of Egypt?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Drought", correct: false },
+                    { text: "Lions", correct: false },
+                    { text: "Frogs", correct: true },
+                    { text: "Earthquake", correct: false }
+                ]
+            },
+            {
+                question: "Who cut Samson's hair, causing him to lose his strength?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Jezebel", correct: false },
+                    { text: "Delilah", correct: true },
+                    { text: "Esther", correct: false },
+                    { text: "Ruth", correct: false }
+                ]
+            },
+            {
+                question: "What was Jesus's first miracle?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Healing the sick", correct: false },
+                    { text: "Walking on water", correct: false },
+                    { text: "Turning water into wine", correct: true },
+                    { text: "Raising Lazarus", correct: false }
+                ]
+            },
+            {
+                question: "Who wrote the majority of the Psalms?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Solomon", correct: false },
+                    { text: "Moses", correct: false },
+                    { text: "David", correct: true },
+                    { text: "Asaph", correct: false }
+                ]
+            },
+            {
+                question: "What piece of furniture was placed in the Holy of Holies?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Altar of Incense", correct: false },
+                    { text: "Table of Showbread", correct: false },
+                    { text: "Ark of the Covenant", correct: true },
+                    { text: "Lampstand (Menorah)", correct: false }
+                ]
+            },
+            {
+                question: "What is the collective name for the first five books of the Bible?",
+                difficulty: "easy",
+                answers: [
+                    { text: "The Prophets", correct: false },
+                    { text: "The Apocrypha", correct: false },
+                    { text: "The Pentateuch (Torah)", correct: true },
+                    { text: "The Gospels", correct: false }
+                ]
+            },
+            {
+                question: "Who was Abraham's wife?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Rebekah", correct: false },
+                    { text: "Leah", correct: false },
+                    { text: "Rachel", correct: false },
+                    { text: "Sarah", correct: true }
+                ]
+            },
+            {
+                question: "What was the name of the man who baptized Jesus?",
+                difficulty: "easy",
+                answers: [
+                    { text: "John the Apostle", correct: false },
+                    { text: "John the Baptist", correct: true },
+                    { text: "Simon Peter", correct: false },
+                    { text: "Paul", correct: false }
+                ]
+            },
+            {
+                question: "Which bird returned to Noah with an olive leaf?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Raven", correct: false },
+                    { text: "Sparrow", correct: false },
+                    { text: "Dove", correct: true },
+                    { text: "Eagle", correct: false }
+                ]
+            },
+            
+            // --- Medium Questions (Initial 10) ---
+            {
+                question: "Who was swallowed by a great fish?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Jonah", correct: true },
+                    { text: "Moses", correct: false },
+                    { text: "Peter", correct: false },
+                    { text: "Daniel", correct: false }
+                ]
+            },
+            {
+                question: "What is the first book of the New Testament?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Genesis", correct: false },
+                    { text: "Matthew", correct: true },
+                    { text: "Revelation", correct: false },
+                    { text: "Acts", correct: false }
+                ]
+            },
+            {
+                question: "Who received the Ten Commandments from God on Mount Sinai?",
+                difficulty: "medium",
+                answers: [
+                    { text: "David", correct: false },
+                    { text: "Moses", correct: true },
+                    { text: "Aaron", correct: false },
+                    { text: "Joshua", correct: false }
+                ]
+            },
+            {
+                question: "Which disciple denied Jesus three times before the rooster crowed?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Judas", correct: false },
+                    { text: "John", correct: false },
+                    { text: "Thomas", correct: false },
+                    { text: "Peter", correct: true }
+                ]
+            },
+            {
+                question: "What food did God provide to the Israelites in the desert?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Bread and Wine", correct: false },
+                    { text: "Fish and Loaves", correct: false },
+                    { text: "Milk and Honey", correct: false },
+                    { text: "Manna and Quail", correct: true }
+                ]
+            },
+            {
+                question: "Who was the mother of Samuel, dedicating him to God's service?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Elizabeth", correct: false },
+                    { text: "Ruth", correct: false },
+                    { text: "Hannah", correct: true },
+                    { text: "Sarah", correct: false }
+                ]
+            },
+            {
+                question: "What was Paul's name before he converted to Christianity?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Barnabas", correct: false },
+                    { text: "Silas", correct: false },
+                    { text: "Saul", correct: true },
+                    { text: "Timothy", correct: false }
+                ]
+            },
+            {
+                question: "How long did it rain during the great flood?",
+                difficulty: "medium",
+                answers: [
+                    { text: "7 days and 7 nights", correct: false },
+                    { text: "10 days and 10 nights", correct: false },
+                    { text: "30 days and 30 nights", correct: false },
+                    { text: "40 days and 40 nights", correct: true }
+                ]
+            },
+            {
+                question: "In the Old Testament, which covenant sign was given to Abraham?",
+                difficulty: "medium",
+                answers: [
+                    { text: "The Rainbow", correct: false },
+                    { text: "The Sabbath", correct: false },
+                    { text: "Circumcision", correct: true },
+                    { text: "The Passover Lamb", correct: false }
+                ]
+            },
+            {
+                question: "What fruit did Adam and Eve eat in the Garden of Eden?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Apple", correct: false },
+                    { text: "Grape", correct: false },
+                    { text: "Fig", correct: false },
+                    { text: "The text only says 'fruit'", correct: true }
+                ]
+            },
+
+            // --- Medium Questions (Added 25) ---
+            {
+                question: "Who replaced Judas Iscariot as the twelfth Apostle?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Barnabas", correct: false },
+                    { text: "Matthias", correct: true },
+                    { text: "Silas", correct: false },
+                    { text: "Timothy", correct: false }
+                ]
+            },
+            {
+                question: "What was the occupation of the man named Luke, who wrote a Gospel?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Fisherman", correct: false },
+                    { text: "Tax Collector", correct: false },
+                    { text: "Physician", correct: true },
+                    { text: "Tentmaker", correct: false }
+                ]
+            },
+            {
+                question: "How many times did Jesus say we should forgive our brother in Matthew 18:22?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Seven times", correct: false },
+                    { text: "Seventy times", correct: false },
+                    { text: "Seventy-seven times", correct: false },
+                    { text: "Seventy times seven", correct: true }
+                ]
+            },
+            {
+                question: "Who was the king of Judah taken into Babylonian captivity?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Hezekiah", correct: false },
+                    { text: "Zedekiah", correct: true },
+                    { text: "Josiah", correct: false },
+                    { text: "Rehoboam", correct: false }
+                ]
+            },
+            {
+                question: "What did Joseph give his son Joseph that made his brothers jealous?",
+                difficulty: "medium",
+                answers: [
+                    { text: "A golden ring", correct: false },
+                    { text: "A colorful coat", correct: true },
+                    { text: "A staff of authority", correct: false },
+                    { text: "A plot of land", correct: false }
+                ]
+            },
+            {
+                question: "Who was the first Christian martyr, stoned to death?",
+                difficulty: "medium",
+                answers: [
+                    { text: "James", correct: false },
+                    { text: "Stephen", correct: true },
+                    { text: "Paul", correct: false },
+                    { text: "Barnabas", correct: false }
+                ]
+            },
+            {
+                question: "Which prophet ran away and hid in a cave after a great victory?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Isaiah", correct: false },
+                    { text: "Jeremiah", correct: false },
+                    { text: "Ezekiel", correct: false },
+                    { text: "Elijah", correct: true }
+                ]
+            },
+            {
+                question: "What miracle did Jesus perform after feeding the 5,000?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Healing a leper", correct: false },
+                    { text: "Walking on water", correct: true },
+                    { text: "Raising Lazarus", correct: false },
+                    { text: "Cursing the fig tree", correct: false }
+                ]
+            },
+            {
+                question: "Which of these Old Testament books is considered a 'Wisdom' book?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Numbers", correct: false },
+                    { text: "Proverbs", correct: true },
+                    { text: "Amos", correct: false },
+                    { text: "Joshua", correct: false }
+                ]
+            },
+            {
+                question: "The book of Acts describes the descent of the Holy Spirit on what day?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Easter", correct: false },
+                    { text: "Passover", correct: false },
+                    { text: "Pentecost", correct: true },
+                    { text: "Feast of Tabernacles", correct: false }
+                ]
+            },
+            {
+                question: "How many letters in the New Testament are attributed to John?",
+                difficulty: "medium",
+                answers: [
+                    { text: "One", correct: false },
+                    { text: "Two", correct: false },
+                    { text: "Three", correct: true },
+                    { text: "Five", correct: false }
+                ]
+            },
+            {
+                question: "Who instructed the people to 'choose you this day whom ye will serve'?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Moses", correct: false },
+                    { text: "Samuel", correct: false },
+                    { text: "Joshua", correct: true },
+                    { text: "Elijah", correct: false }
+                ]
+            },
+            {
+                question: "In the Parable of the Sower, what does the seed represent?",
+                difficulty: "medium",
+                answers: [
+                    { text: "The disciples", correct: false },
+                    { text: "The Word of God", correct: true },
+                    { text: "Worldly wealth", correct: false },
+                    { text: "Good deeds", correct: false }
+                ]
+            },
+            {
+                question: "What musical instrument did David play to soothe King Saul?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Trumpet", correct: false },
+                    { text: "Harp (Lyre)", correct: true },
+                    { text: "Cymbal", correct: false },
+                    { text: "Flute", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the high priest who presided over Jesus's trial?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Annas", correct: false },
+                    { text: "Caiaphas", correct: true },
+                    { text: "Herod", correct: false },
+                    { text: "Gamaliel", correct: false }
+                ]
+            },
+            {
+                question: "Which son of Isaac was a hunter?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Jacob", correct: false },
+                    { text: "Reuben", correct: false },
+                    { text: "Esau", correct: true },
+                    { text: "Levi", correct: false }
+                ]
+            },
+            {
+                question: "Who said, 'Here am I; send me'?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Jeremiah", correct: false },
+                    { text: "Ezekiel", correct: false },
+                    { text: "Isaiah", correct: true },
+                    { text: "Daniel", correct: false }
+                ]
+            },
+            {
+                question: "The book of Revelation was written on which island?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Crete", correct: false },
+                    { text: "Malta", correct: false },
+                    { text: "Cyprus", correct: false },
+                    { text: "Patmos", correct: true }
+                ]
+            },
+            {
+                question: "How old was Abraham when Isaac was born?",
+                difficulty: "medium",
+                answers: [
+                    { text: "75", correct: false },
+                    { text: "100", correct: true },
+                    { text: "86", correct: false },
+                    { text: "90", correct: false }
+                ]
+            },
+            {
+                question: "Which judge of Israel defeated the Midianites with only 300 men?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Samson", correct: false },
+                    { text: "Deborah", correct: false },
+                    { text: "Gideon", correct: true },
+                    { text: "Jephthah", correct: false }
+                ]
+            },
+            {
+                question: "Who was the Roman centurion converted by Peter in Acts 10?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Sergius Paulus", correct: false },
+                    { text: "Cornelius", correct: true },
+                    { text: "Agrippa", correct: false },
+                    { text: "Claudius Lysias", correct: false }
+                ]
+            },
+            {
+                question: "What gift did the Queen of Sheba bring to Solomon?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Gold, silver, and precious stones", correct: false },
+                    { text: "Gold, spices, and camels", correct: false },
+                    { text: "Spices, gold, and frankincense", correct: false },
+                    { text: "Spices, gold, and precious stones", correct: true }
+                ]
+            },
+            {
+                question: "The shortest verse in the Bible is 'Jesus wept.' Where is it found?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Matthew 5:4", correct: false },
+                    { text: "John 11:35", correct: true },
+                    { text: "Luke 10:21", correct: false },
+                    { text: "Mark 14:38", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the prostitute who helped the Israelite spies in Jericho?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Abigail", correct: false },
+                    { text: "Jael", correct: false },
+                    { text: "Rahab", correct: true },
+                    { text: "Miriam", correct: false }
+                ]
+            },
+            {
+                question: "What material was the second set of tablets carrying the Ten Commandments made from?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Stone (cut by Moses)", correct: true },
+                    { text: "Clay", correct: false },
+                    { text: "Bronze", correct: false },
+                    { text: "Wood", correct: false }
+                ]
+            },
+            
+            // --- Hard Questions (Initial 10) ---
+            {
+                question: "Who was David's best friend, the son of King Saul?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Joab", correct: false },
+                    { text: "Absalom", correct: false },
+                    { text: "Jonathan", correct: true },
+                    { text: "Samuel", correct: false }
+                ]
+            },
+            {
+                question: "What is the longest book in the Bible by number of chapters?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Psalms", correct: true },
+                    { text: "Isaiah", correct: false },
+                    { text: "Genesis", correct: false },
+                    { text: "Jeremiah", correct: false }
+                ]
+            },
+            {
+                question: "Who was thrown into the lion's den but was not harmed?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Joseph", correct: false },
+                    { text: "Daniel", correct: true },
+                    { text: "Shadrach", correct: false },
+                    { text: "Elijah", correct: false }
+                ]
+            },
+            {
+                question: "What is the last book of the Bible?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Malachi", correct: false },
+                    { text: "Genesis", correct: false },
+                    { text: "Revelation", correct: true },
+                    { text: "Jude", correct: false }
+                ]
+            },
+            {
+                question: "Which New Testament book immediately follows the Gospels?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Romans", correct: false },
+                    { text: "Acts", correct: true },
+                    { text: "Revelation", correct: false },
+                    { text: "James", correct: false }
+                ]
+            },
+            {
+                question: "How many major prophetic books are there in the Old Testament?",
+                difficulty: "hard",
+                answers: [
+                    { text: "4", correct: false },
+                    { text: "5 (Isaiah, Jeremiah, Lamentations, Ezekiel, Daniel)", correct: true },
+                    { text: "7", correct: false },
+                    { text: "12", correct: false }
+                ]
+            },
+            {
+                question: "Who was the father of John the Baptist?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Joseph", correct: false },
+                    { text: "Nicodemus", correct: false },
+                    { text: "Zechariah", correct: true },
+                    { text: "Simon", correct: false }
+                ]
+            },
+            {
+                question: "What term describes the first five books of the Old Testament?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Kethuvim", correct: false },
+                    { text: "Torah / Pentateuch", correct: true },
+                    { text: "Nevi'im", correct: false },
+                    { text: "Septuagint", correct: false }
+                ]
+            },
+            {
+                question: "Who was the Roman governor who authorized the crucifixion of Jesus?",
+                difficulty: "hard",
+                answers: [
+                    { text: "King Herod", correct: false },
+                    { text: "Caesar Augustus", correct: false },
+                    { text: "Pontius Pilate", correct: true },
+                    { text: "Felix", correct: false }
+                ]
+            },
+            {
+                question: "Which of these is NOT a son of Jacob?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Asher", correct: false },
+                    { text: "Gad", correct: false },
+                    { text: "Reuben", correct: false },
+                    { text: "Kenan", correct: true }
+                ]
+            },
+
+            // --- Hard Questions (Added 20) ---
+            {
+                question: "What is the book of the Bible that does not mention the name of God?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Song of Solomon", correct: false },
+                    { text: "Esther", correct: true },
+                    { text: "Ruth", correct: false },
+                    { text: "Obadiah", correct: false }
+                ]
+            },
+            {
+                question: "Which biblical figure was known for his extreme patience, despite losing everything?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Elijah", correct: false },
+                    { text: "Job", correct: true },
+                    { text: "Elisha", correct: false },
+                    { text: "Jeremiah", correct: false }
+                ]
+            },
+            {
+                question: "Who was the young man who fell asleep during Paul's sermon and fell out of a window?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Eutychus", correct: true },
+                    { text: "Timothy", correct: false },
+                    { text: "Tychicus", correct: false },
+                    { text: "Silas", correct: false }
+                ]
+            },
+            {
+                question: "Which prophet confronted King David about his sin with Bathsheba?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Elijah", correct: false },
+                    { text: "Nathan", correct: true },
+                    { text: "Samuel", correct: false },
+                    { text: "Hosea", correct: false }
+                ]
+            },
+            {
+                question: "In which city were the disciples first called Christians?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Jerusalem", correct: false },
+                    { text: "Corinth", correct: false },
+                    { text: "Antioch", correct: true },
+                    { text: "Rome", correct: false }
+                ]
+            },
+            {
+                question: "Who wrote the book of Lamentations?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Ezekiel", correct: false },
+                    { text: "Isaiah", correct: false },
+                    { text: "Jeremiah", correct: true },
+                    { text: "Hosea", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the high priest who trained Samuel?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Zadok", correct: false },
+                    { text: "Abiathar", correct: false },
+                    { text: "Eli", correct: true },
+                    { text: "Phinehas", correct: false }
+                ]
+            },
+            {
+                question: "What is the subject of the famous 'Love Chapter' (1 Corinthians 13)?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Faith and hope", correct: false },
+                    { text: "Spiritual gifts", correct: false },
+                    { text: "Love (Charity)", correct: true },
+                    { text: "Resurrection", correct: false }
+                ]
+            },
+            {
+                question: "Who was the king who saw the handwriting on the wall ('Mene, Mene, Tekel, Upharsin')?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Nebuchadnezzar", correct: false },
+                    { text: "Cyrus", correct: false },
+                    { text: "Belshazzar", correct: true },
+                    { text: "Darius", correct: false }
+                ]
+            },
+            {
+                question: "What specific color was the thread Rahab was instructed to hang from her window?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Blue", correct: false },
+                    { text: "Scarlet", correct: true },
+                    { text: "Purple", correct: false },
+                    { text: "White", correct: false }
+                ]
+            },
+            {
+                question: "The transfiguration of Jesus involved which two Old Testament figures?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Abraham and Isaac", correct: false },
+                    { text: "Moses and Elijah", correct: true },
+                    { text: "David and Samuel", correct: false },
+                    { text: "Isaiah and Jeremiah", correct: false }
+                ]
+            },
+            {
+                question: "Who was the female judge of Israel who defeated Sisera?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Jael", correct: false },
+                    { text: "Esther", correct: false },
+                    { text: "Deborah", correct: true },
+                    { text: "Ruth", correct: false }
+                ]
+            },
+            {
+                question: "What was the former name of the Sea of Galilee?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Great Sea", correct: false },
+                    { text: "Dead Sea", correct: false },
+                    { text: "Sea of Kinneret (or Tiberias)", correct: true },
+                    { text: "Red Sea", correct: false }
+                ]
+            },
+            {
+                question: "The book of James is often compared to which Old Testament book due to its focus on practical living?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Leviticus", correct: false },
+                    { text: "Proverbs", correct: true },
+                    { text: "Deuteronomy", correct: false },
+                    { text: "Ecclesiastes", correct: false }
+                ]
+            },
+            {
+                question: "What physical defect was healed in the miracle at the Pool of Bethesda (John 5)?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Blindness", correct: false },
+                    { text: "Leprosy", correct: false },
+                    { text: "Paralysis (Infirmity)", correct: true },
+                    { text: "Deafness", correct: false }
+                ]
+            },
+            {
+                question: "Which Roman emperor was ruling when Jesus was born?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Tiberius", correct: false },
+                    { text: "Nero", correct: false },
+                    { text: "Caesar Augustus", correct: true },
+                    { text: "Caligula", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the slave girl who recognized Peter's voice at the door when he was released from prison?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Lydia", correct: false },
+                    { text: "Rhoda", correct: true },
+                    { text: "Sapphira", correct: false },
+                    { text: "Priscilla", correct: false }
+                ]
+            },
+            {
+                question: "What substance did Elisha use to make the iron axe head float in the water?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Oil", correct: false },
+                    { text: "Salt", correct: false },
+                    { text: "A stick", correct: true },
+                    { text: "Dust", correct: false }
+                ]
+            },
+            {
+                question: "The phrase 'Behold, I stand at the door and knock' is found in which book?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Matthew", correct: false },
+                    { text: "Revelation", correct: true },
+                    { text: "Acts", correct: false },
+                    { text: "Romans", correct: false }
+                ]
+            },
+            {
+                question: "Who was the father of King Saul?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Jesse", correct: false },
+                    { text: "Kish", correct: true },
+                    { text: "Abner", correct: false },
+                    { text: "Elkanah", correct: false }
+                ]
+            },
+
+            // --- Additional Questions (To reach 100) ---
+            
+            // Easy (5 more)
+            {
+                question: "What was the name of the man who sold his birthright for a bowl of stew?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Jacob", correct: false },
+                    { text: "Isaac", correct: false },
+                    { text: "Esau", correct: true },
+                    { text: "Reuben", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the mountain where Moses received the Ten Commandments?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Mount Tabor", correct: false },
+                    { text: "Mount of Olives", correct: false },
+                    { text: "Mount Sinai (or Horeb)", correct: true },
+                    { text: "Mount Carmel", correct: false }
+                ]
+            },
+            {
+                question: "Who was the Roman ruler of Judea at the time of Jesus's birth (according to Matthew)?",
+                difficulty: "easy",
+                answers: [
+                    { text: "King Saul", correct: false },
+                    { text: "King Herod", correct: true },
+                    { text: "Caesar Augustus", correct: false },
+                    { text: "Pontius Pilate", correct: false }
+                ]
+            },
+            {
+                question: "Which prophet spoke of the 'valley of dry bones'?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Isaiah", correct: false },
+                    { text: "Jeremiah", correct: false },
+                    { text: "Ezekiel", correct: true },
+                    { text: "Daniel", correct: false }
+                ]
+            },
+            {
+                question: "What did Jesus turn into his blood at the Last Supper?",
+                difficulty: "easy",
+                answers: [
+                    { text: "Water", correct: false },
+                    { text: "Bread", correct: false },
+                    { text: "Wine", correct: true },
+                    { text: "Oil", correct: false }
+                ]
+            },
+            
+            // Medium (5 more)
+            {
+                question: "In the book of Ruth, who was the rich kinsman-redeemer whom Ruth married?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Elimelech", correct: false },
+                    { text: "Naomi", correct: false },
+                    { text: "Boaz", correct: true },
+                    { text: "Orpah", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the angel who appeared to Mary?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Michael", correct: false },
+                    { text: "Raphael", correct: false },
+                    { text: "Gabriel", correct: true },
+                    { text: "Uriel", correct: false }
+                ]
+            },
+            {
+                question: "Which of the following is NOT one of the Minor Prophets?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Joel", correct: false },
+                    { text: "Haggai", correct: false },
+                    { text: "Lamentations", correct: true },
+                    { text: "Malachi", correct: false }
+                ]
+            },
+            {
+                question: "What body of water did Moses part?",
+                difficulty: "medium",
+                answers: [
+                    { text: "Mediterranean Sea", correct: false },
+                    { text: "Black Sea", correct: false },
+                    { text: "Red Sea", correct: true },
+                    { text: "Jordan River", correct: false }
+                ]
+            },
+            {
+                question: "How long did the Apostle Paul wait in Damascus after his conversion before receiving his sight and being baptized?",
+                difficulty: "medium",
+                answers: [
+                    { text: "One day", correct: false },
+                    { text: "Three days", correct: true },
+                    { text: "One week", correct: false },
+                    { text: "One month", correct: false }
+                ]
+            },
+
+            // Hard (30 more for the final count)
+            {
+                question: "Who was the successor of Moses?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Aaron", correct: false },
+                    { text: "Joshua", correct: true },
+                    { text: "Caleb", correct: false },
+                    { text: "Eleazar", correct: false }
+                ]
+            },
+            {
+                question: "Which of the four Gospels begins with a genealogy tracing Jesus's line back to Adam?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Matthew", correct: false },
+                    { text: "Mark", correct: false },
+                    { text: "Luke", correct: true },
+                    { text: "John", correct: false }
+                ]
+            },
+            {
+                question: "What specific phrase does Jesus use seven times in the Gospel of John to describe himself?",
+                difficulty: "hard",
+                answers: [
+                    { text: "I am the Christ", correct: false },
+                    { text: "The Son of Man", correct: false },
+                    { text: "I am", correct: true },
+                    { text: "The King of the Jews", correct: false }
+                ]
+            },
+            {
+                question: "How many books of the Bible are named after women?",
+                difficulty: "hard",
+                answers: [
+                    { text: "One (Esther)", correct: false },
+                    { text: "Two (Ruth and Esther)", correct: true },
+                    { text: "Three (Ruth, Esther, Judith)", correct: false },
+                    { text: "Four (Ruth, Esther, Judith, Susanna)", correct: false }
+                ]
+            },
+            {
+                question: "What Jewish feast commemorates the purification of the Temple after its defilement by Antiochus Epiphanes?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Passover", correct: false },
+                    { text: "Yom Kippur", correct: false },
+                    { text: "Hanukkah (Feast of Dedication)", correct: true },
+                    { text: "Purim", correct: false }
+                ]
+            },
+            {
+                question: "What term does Paul use to describe the Gentiles who did not pursue righteousness but obtained it by faith?",
+                difficulty: "hard",
+                answers: [
+                    { text: "The Saved", correct: false },
+                    { text: "The Elect", correct: false },
+                    { text: "The Israel of God", correct: false },
+                    { text: "Not my people (Lode-Ammi)", correct: true }
+                ]
+            },
+            {
+                question: "In the book of Daniel, how many hours were appointed for prayer restriction?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Twelve hours", correct: false },
+                    { text: "Twenty-four hours", correct: false },
+                    { text: "Thirty days", correct: true },
+                    { text: "Seven days", correct: false }
+                ]
+            },
+            {
+                question: "The doctrine of justification by faith alone is most clearly stated in which Pauline Epistle?",
+                difficulty: "hard",
+                answers: [
+                    { text: "1 Corinthians", correct: false },
+                    { text: "Ephesians", correct: false },
+                    { text: "Romans", correct: true },
+                    { text: "Philippians", correct: false }
+                ]
+            },
+            {
+                question: "The book of Hebrews extensively compares Jesus to which Old Testament priestly order?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Aaronic Priesthood", correct: false },
+                    { text: "Zadokite Priesthood", correct: false },
+                    { text: "Order of Melchizedek", correct: true },
+                    { text: "Levitical Priesthood", correct: false }
+                ]
+            },
+            {
+                question: "Who was the military commander of King Jabin's army, who was killed by Jael?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Goliath", correct: false },
+                    { text: "Sisera", correct: true },
+                    { text: "Abimelech", correct: false },
+                    { text: "Caleb", correct: false }
+                ]
+            },
+            {
+                question: "Which Minor Prophet prophesied about the birthplace of the Messiah (Micah 5:2)?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Hosea", correct: false },
+                    { text: "Zechariah", correct: false },
+                    { text: "Micah", correct: true },
+                    { text: "Malachi", correct: false }
+                ]
+            },
+            {
+                question: "What was the name of the Roman centurion whose servant Jesus healed and commended for his faith?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Cornelius", correct: false },
+                    { text: "Longinus", correct: false },
+                    { text: "The one in Capernaum (unnamed)", correct: true },
+                    { text: "Felix", correct: false }
+                ]
+            },
+            {
+                question: "In the Sermon on the Mount, Jesus states that he did not come to abolish the Law, but to:",
+                difficulty: "hard",
+                answers: [
+                    { text: "Rewrite it", correct: false },
+                    { text: "Fulfill it", correct: true },
+                    { text: "Reinterpret it", correct: false },
+                    { text: "Simplify it", correct: false }
+                ]
+            },
+            {
+                question: "What was the total number of people on Noah's Ark?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Six", correct: false },
+                    { text: "Eight (Noah, his wife, 3 sons, 3 daughters-in-law)", correct: true },
+                    { text: "Ten", correct: false },
+                    { text: "Twelve", correct: false }
+                ]
+            },
+            {
+                question: "What was the main sin that led to the destruction of Sodom and Gomorrah?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Idolatry", correct: false },
+                    { text: "Pride and lack of hospitality", correct: true },
+                    { text: "Blasphemy", correct: false },
+                    { text: "Worship of Baal", correct: false }
+                ]
+            },
+            {
+                question: "Which of Paul's letters is considered his earliest?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Galatians", correct: false },
+                    { text: "1 Thessalonians", correct: true },
+                    { text: "Romans", correct: false },
+                    { text: "Philippians", correct: false }
+                ]
+            },
+            {
+                question: "How many verses are there in the shortest book of the Bible, 3 John?",
+                difficulty: "hard",
+                answers: [
+                    { text: "14", correct: false },
+                    { text: "21", correct: false },
+                    { text: "15", correct: true },
+                    { text: "25", correct: false }
+                ]
+            },
+            {
+                question: "Who was the first king of the Northern Kingdom of Israel after the split?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Rehoboam", correct: false },
+                    { text: "Jeroboam", correct: true },
+                    { text: "Asa", correct: false },
+                    { text: "Omri", correct: false }
+                ]
+            },
+            {
+                question: "What specific material did the serpent eat as part of its curse in the Garden of Eden?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Grass", correct: false },
+                    { text: "Dust/Dirt", correct: true },
+                    { text: "Fruit", correct: false },
+                    { text: "Leaves", correct: false }
+                ]
+            },
+            {
+                question: "Which term refers to the Greek translation of the Old Testament, commonly used in the New Testament?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Vulgate", correct: false },
+                    { text: "Masoretic Text", correct: false },
+                    { text: "Septuagint", correct: true },
+                    { text: "Targum", correct: false }
+                ]
+            },
+            {
+                question: "What was the occupation of Amos, one of the Minor Prophets?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Fisherman and farmer", correct: false },
+                    { text: "Shepherd and dresser of sycamore figs", correct: true },
+                    { text: "Priest", correct: false },
+                    { text: "Scribe", correct: false }
+                ]
+            },
+            {
+                question: "The two pillars outside Solomon's Temple were named Boaz and what?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Jachin", correct: true },
+                    { text: "Ebenezer", correct: false },
+                    { text: "Abner", correct: false },
+                    { text: "Pillar of Salt", correct: false }
+                ]
+            },
+            {
+                question: "Who told Elijah to go and hide by the Brook Cherith?",
+                difficulty: "hard",
+                answers: [
+                    { text: "An elder", correct: false },
+                    { text: "An angel of the Lord", correct: true },
+                    { text: "Obadiah", correct: false },
+                    { text: "The Queen of Israel", correct: false }
+                ]
+            },
+            {
+                question: "What was the total number of years Jacob served his uncle Laban?",
+                difficulty: "hard",
+                answers: [
+                    { text: "7 years", correct: false },
+                    { text: "14 years", correct: false },
+                    { text: "20 years", correct: true },
+                    { text: "28 years", correct: false }
+                ]
+            },
+            {
+                question: "Which letter of Paul contains the famous 'Armor of God' passage?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Romans", correct: false },
+                    { text: "Ephesians", correct: true },
+                    { text: "Colossians", correct: false },
+                    { text: "Philippians", correct: false }
+                ]
+            },
+            {
+                question: "Who was the mother of John the Baptist?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Mary", correct: false },
+                    { text: "Elizabeth", correct: true },
+                    { text: "Hannah", correct: false },
+                    { text: "Salome", correct: false }
+                ]
+            },
+            {
+                question: "In the book of Acts, what was the name of the sorcerer who was struck blind by Paul?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Simon Magus", correct: false },
+                    { text: "Elymas (Bar-Jesus)", correct: true },
+                    { text: "Demetrius", correct: false },
+                    { text: "Apollos", correct: false }
+                ]
+            },
+            {
+                question: "Which Old Testament book ends with the command to remember the Law of Moses?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Deuteronomy", correct: false },
+                    { text: "Malachi", correct: true },
+                    { text: "Joshua", correct: false },
+                    { text: "Nehemiah", correct: false }
+                ]
+            },
+            {
+                question: "Who was the king that fell into his own pit after making a decree that no one should pray?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Belshazzar", correct: false },
+                    { text: "Darius", correct: true },
+                    { text: "Nebuchadnezzar", correct: false },
+                    { text: "Cyrus", correct: false }
+                ]
+            },
+            {
+                question: "The book of Philemon concerns which two individuals?",
+                difficulty: "hard",
+                answers: [
+                    { text: "Paul and Timothy", correct: false },
+                    { text: "Paul and Onesimus", correct: false },
+                    { text: "Philemon and Onesimus", correct: true },
+                    { text: "Barnabas and John Mark", correct: false }
+                ]
+            }
+        ];
+        
+        // --- Gemini API Configuration ---
+        const apiKey = ""; // Leave as-is, will be populated by the environment
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+        const systemPrompt = "You are a helpful and concise bible studies assistant. When given a trivia question and its correct answer, provide a brief, one-paragraph explanation of the biblical context, story, or fact behind the answer. You must include the primary Bible reference (e.g., Book Chapter:Verse) for the answer. Do not just repeat the question or answer. Keep it simple and easy to understand.";
+
+
+        // --- Firebase Functions ---
+        
+        /**
+         * Initializes Firebase and authenticates the user.
+         */
+        async function initializeFirebase() {
+            setLogLevel('debug');
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+            if (firebaseConfig) {
+                try {
+                    const app = initializeApp(firebaseConfig);
+                    db = getFirestore(app);
+                    auth = getAuth(app);
+                    
+                    // Set persistence to session to maintain login across reloads
+                    await setPersistence(auth, browserSessionPersistence);
+
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    userId = auth.currentUser.uid;
+                    userIdDisplay.textContent = `User ID: ${userId}`;
+                    console.log("Firebase initialized. User ID:", userId);
+                    loadGameHistory(); // Load history after auth
+                } catch (error) {
+                    console.error("Firebase Initialization/Auth Error:", error);
+                    historyList.innerHTML = '<p class="text-center text-sm text-red-500">Authentication failed. History disabled.</p>';
+                    userIdDisplay.textContent = `User ID: Failed`;
+                }
+            } else {
+                console.error("Firebase configuration is missing.");
+                historyList.innerHTML = '<p class="text-center text-sm text-red-500">Firebase configuration missing. History disabled.</p>';
+                userIdDisplay.textContent = `User ID: Disabled`;
+            }
+        }
+        
+        /**
+         * Gets the Firestore collection reference for the user's game history.
+         * @returns {Object|null} The collection reference or null if not ready.
+         */
+        function getHistoryCollectionRef() {
+            if (!db || !userId) return null;
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            // Use private data path: /artifacts/{appId}/users/{userId}/game_history
+            return collection(db, `artifacts/${appId}/users/${userId}/game_history`);
+        }
+        
+        /**
+         * Loads the last 5 game results from Firestore and renders them.
+         */
+        async function loadGameHistory() {
+            historyList.innerHTML = '<p class="text-center text-gray-500 italic">Loading history...</p>';
+
+            const historyRef = getHistoryCollectionRef();
+            if (!historyRef) {
+                historyList.innerHTML = '<p class="text-center text-gray-500 italic">Database not ready. Please refresh.</p>';
+                return;
+            }
+
+            try {
+                // Fetch all documents. NOTE: Not using orderBy to avoid index requirements.
+                const q = query(historyRef);
+                const snapshot = await getDocs(q);
+                
+                let history = [];
+                snapshot.forEach(doc => {
+                    history.push({ id: doc.id, ...doc.data() });
+                });
+
+                // Sort in JavaScript by timestamp descending (most recent first)
+                history.sort((a, b) => b.timestamp - a.timestamp);
+
+                // Display the top 5
+                renderHistory(history.slice(0, HISTORY_LIMIT));
+
+            } catch (error) {
+                console.error("Error loading game history:", error);
+                historyList.innerHTML = '<p class="text-center text-sm text-red-500">Failed to load history.</p>';
+            }
+        }
+        
+        /**
+         * Saves the current game result and cleans up old records to keep only the last 5.
+         * @param {number} score 
+         * @param {number} total 
+         * @param {string} difficulty 
+         */
+        async function saveGameResult(score, total, difficulty) {
+            const historyRef = getHistoryCollectionRef();
+            if (!historyRef) return;
+
+            const newResult = {
+                score: score,
+                totalQuestions: total,
+                difficulty: difficulty,
+                timestamp: Date.now(),
+            };
+
+            try {
+                await addDoc(historyRef, newResult);
+                
+                // Clean up: Ensure only the last 5 games remain
+                const q = query(historyRef);
+                const snapshot = await getDocs(q);
+                
+                let allDocs = [];
+                snapshot.forEach(doc => {
+                    allDocs.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Sort by timestamp ascending (oldest first)
+                allDocs.sort((a, b) => a.timestamp - b.timestamp);
+                
+                // If there are more than 5 results, delete the oldest ones
+                if (allDocs.length > HISTORY_LIMIT) {
+                    const docsToDelete = allDocs.slice(0, allDocs.length - HISTORY_LIMIT);
+                    for (const docInfo of docsToDelete) {
+                        await deleteDoc(doc(db, historyRef.path, docInfo.id));
+                    }
+                    console.log(`Deleted ${docsToDelete.length} oldest records.`);
+                }
+                
+                // Reload history to update UI
+                loadGameHistory();
+
+            } catch (error) {
+                console.error("Error saving game result:", error);
+            }
+        }
+
+        /**
+         * Renders the game history list in the UI.
+         * @param {Array<Object>} history Sorted array of game results.
+         */
+        function renderHistory(history) {
+            historyList.innerHTML = '';
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<p class="text-center text-gray-500 italic">No games played yet. Start a quiz above!</p>';
+                return;
+            }
+
+            const ul = document.createElement('ul');
+            ul.classList.add('space-y-2');
+
+            // Iterate backwards to show Game #1 as the oldest displayed game
+            history.reverse().forEach((game, index) => {
+                const li = document.createElement('li');
+                
+                // Determine score color
+                let colorClass = 'text-red-600';
+                const scorePercent = (game.score / game.totalQuestions) * 100;
+                if (scorePercent >= 80) colorClass = 'text-green-600';
+                else if (scorePercent >= 50) colorClass = 'text-yellow-600';
+
+                // Determine difficulty badge color
+                let difficultyColor = 'bg-red-200 text-red-800';
+                if (game.difficulty === 'easy') difficultyColor = 'bg-green-200 text-green-800';
+                else if (game.difficulty === 'medium') difficultyColor = 'bg-yellow-200 text-yellow-800';
+                else if (game.difficulty === 'mixed') difficultyColor = 'bg-blue-200 text-blue-800';
+                
+                li.classList.add('p-3', 'rounded-lg', 'shadow-md', 'flex', 'flex-wrap', 'justify-between', 'items-center', 'text-sm', 'bg-gray-50');
+                
+                li.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <span class="font-medium text-gray-700">Game #${index + 1}</span>
+                        <span class="px-2 py-0.5 rounded-full font-semibold ${difficultyColor}">${game.difficulty.toUpperCase()}</span>
+                    </div>
+                    <span class="font-bold ${colorClass} text-base">${game.score} / ${game.totalQuestions}</span>
+                    <span class="text-gray-500 w-full md:w-auto text-right">${new Date(game.timestamp).toLocaleDateString()}</span>
+                `;
+                ul.appendChild(li);
+            });
+
+            historyList.appendChild(ul);
+        }
+
+        // --- Utility Functions ---
+        
+        /**
+         * Shuffles an array in place using the Fisher-Yates algorithm.
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        /**
+         * Calls the Gemini API with exponential backoff for retries.
+         */
+        async function callGeminiWithBackoff(payload, maxRetries = 5) {
+            let delay = 1000; // 1 second
+            for (let i = 0; i < maxRetries; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+                    }
+                    
+                    const result = await response.json();
+                    
+                    if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts && result.candidates[0].content.parts[0].text) {
+                        return result;
+                    } else if (result.promptFeedback) {
+                        console.error("Prompt was blocked:", result.promptFeedback);
+                        return { error: "The request was blocked for safety reasons. Please try a different query." };
+                    } else {
+                         throw new Error("Invalid response structure from API.");
+                    }
+
+                } catch (error) {
+                    console.error(`Attempt ${i + 1} failed:`, error.message);
+                    if (i === maxRetries - 1) {
+                        return { error: `Failed to get explanation after ${maxRetries} attempts. Please try again.` };
+                    }
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; 
+                }
+            }
+        }
+
+
+        // --- Game Functions ---
+
+        /**
+         * Starts the game, filters questions by difficulty, and shuffles them.
+         */
+        function startGame(difficulty) {
+            // Reset state
+            score = 0;
+            currentQuestionIndex = 0;
+            selectedDifficulty = difficulty;
+            
+            // Filter questions based on difficulty
+            if (difficulty === 'mixed') {
+                shuffledQuestions = [...allQuestions];
+            } else {
+                shuffledQuestions = allQuestions.filter(q => q.difficulty === difficulty);
+            }
+
+            // If no questions match the difficulty, default to mixed (shouldn't happen with current bank)
+            if (shuffledQuestions.length === 0) {
+                 shuffledQuestions = [...allQuestions];
+                 selectedDifficulty = 'mixed';
+            }
+            
+            // Shuffle the filtered questions and their answers
+            shuffleArray(shuffledQuestions);
+            shuffledQuestions.forEach(q => shuffleArray(q.answers));
+
+            // Show game screen and hide start screen
+            startScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+
+            // Load the first question
+            showNextQuestion();
+        }
+
+        /**
+         * Displays the current question and answer options.
+         */
+        function showNextQuestion() {
+            // Reset the answer buttons container
+            resetState();
+            
+            if (currentQuestionIndex >= shuffledQuestions.length) {
+                // No more questions, show results
+                showResults();
+                return;
+            }
+
+            // Get current question
+            const question = shuffledQuestions[currentQuestionIndex];
+            
+            // Store question and correct answer for Gemini explanation
+            currentQuestionForExplanation = question.question;
+            currentAnswerForExplanation = question.answers.find(a => a.correct).text;
+
+            // Update UI
+            questionText.innerText = question.question;
+            questionCounter.innerText = `Question ${currentQuestionIndex + 1} / ${shuffledQuestions.length}`;
+            scoreDisplay.innerText = `Score: ${score}`;
+
+            // Create and display answer buttons
+            question.answers.forEach(answer => {
+                const button = document.createElement('button');
+                button.innerText = answer.text;
+                button.classList.add('answer-btn', 'w-full', 'text-left', 'font-medium', 'p-4', 'rounded-lg', 'border-2', 'border-gray-200', 'hover:bg-amber-50', 'hover:border-amber-300');
+                
+                // Store the correct answer data on the button
+                button.dataset.correct = answer.correct;
+                
+                // Add click event listener
+                button.addEventListener('click', selectAnswer);
+                
+                answerButtonsContainer.appendChild(button);
+            });
+        }
+
+        /**
+         * Resets the state of answer buttons before showing the next question.
+         */
+        function resetState() {
+            // Clear all answer buttons
+            while (answerButtonsContainer.firstChild) {
+                answerButtonsContainer.removeChild(answerButtonsContainer.firstChild);
+            }
+            
+            // Reset explanation modal
+            explanationContainer.classList.add('hidden');
+            explanationText.textContent = "";
+            explanationLoading.classList.add('hidden');
+            explainButton.classList.remove('hidden');
+            explainButton.disabled = false;
+        }
+
+        /**
+         * Handles the user's answer selection.
+         */
+        function selectAnswer(e) {
+            const selectedButton = e.target;
+            const isCorrect = selectedButton.dataset.correct === 'true';
+
+            // Disable all buttons after an answer is selected
+            Array.from(answerButtonsContainer.children).forEach(button => {
+                button.disabled = true;
+                // Highlight the correct answer
+                if (button.dataset.correct === 'true') {
+                    button.classList.add('correct');
+                }
+            });
+
+            if (isCorrect) {
+                // Increment score and style the selected button
+                score++;
+                selectedButton.classList.add('correct');
+                showFeedback('Correct!', true);
+            } else {
+                // Style the selected button as incorrect
+                selectedButton.classList.add('incorrect');
+                showFeedback('Incorrect!', false);
+            }
+        }
+
+        /**
+         * Shows the custom feedback modal.
+         */
+        function showFeedback(message, isCorrect) {
+            feedbackText.innerText = message;
+            
+            // Clear old styles
+            feedbackContent.classList.remove('bg-green-100', 'bg-red-100', 'text-green-700', 'text-red-700');
+            
+            if (isCorrect) {
+                feedbackContent.classList.add('bg-green-100');
+                feedbackText.classList.add('text-green-700');
+            } else {
+                feedbackContent.classList.add('bg-red-100');
+                feedbackText.classList.add('text-red-700');
+            }
+            
+            feedbackModal.classList.remove('opacity-0', 'invisible');
+        }
+
+        /**
+         * Hides the feedback modal and moves to the next question.
+         */
+        function closeFeedback() {
+            feedbackModal.classList.add('opacity-0', 'invisible');
+            
+            // Move to the next question
+            currentQuestionIndex++;
+            showNextQuestion();
+        }
+
+        /**
+         * Displays the final results screen and saves the game result.
+         */
+        function showResults() {
+            // Hide game screen, show results screen
+            gameScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+
+            // Display final score
+            finalScoreText.innerText = `You got ${score} out of ${shuffledQuestions.length} correct!`;
+
+            // Display a message based on the score
+            const scorePercent = (score / shuffledQuestions.length) * 100;
+            if (scorePercent === 100) {
+                finalMessage.innerText = "Perfect score! You truly know your scriptures!";
+            } else if (scorePercent >= 75) {
+                finalMessage.innerText = "Excellent job! Your knowledge is impressive!";
+            } else if (scorePercent >= 50) {
+                finalMessage.innerText = "Good effort! Keep studying!";
+            } else {
+                finalMessage.innerText = "A good start! There's always more to learn.";
+            }
+            
+            // SAVE RESULT TO FIREBASE
+            saveGameResult(score, shuffledQuestions.length, selectedDifficulty);
+        }
+        
+        /**
+         * Handles the "Explain Answer" button click.
+         */
+        async function getExplanation() {
+            // Show loading state
+            explanationContainer.classList.remove('hidden');
+            explanationLoading.classList.remove('hidden');
+            explanationText.textContent = "";
+            explainButton.disabled = true;
+            explainButton.classList.add('hidden'); // Hide button while loading
+
+            // Construct the user prompt
+            const userQuery = `Question: "${currentQuestionForExplanation}"\nCorrect Answer: "${currentAnswerForExplanation}"`;
+
+            // Construct the payload
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+            
+            // Call the API
+            const result = await callGeminiWithBackoff(payload);
+            
+            // Hide loading
+            explanationLoading.classList.add('hidden');
+            
+            // Display result
+            if (result && !result.error && result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                explanationText.textContent = result.candidates[0].content.parts[0].text;
+            } else {
+                // Show an error message
+                explanationText.textContent = result.error || "Sorry, I couldn't get an explanation at this time.";
+            }
+        }
+
+        /**
+         * Resets the game and shows the start screen.
+         */
+        function showStartScreen() {
+            gameScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            loadGameHistory(); // Reload history for fresh display
+        }
+
+        // --- Event Listeners ---
+        difficultyButtons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                startGame(e.target.dataset.difficulty);
+            });
+        });
+
+        restartButton.addEventListener('click', showStartScreen);
+        feedbackCloseButton.addEventListener('click', closeFeedback);
+        explainButton.addEventListener('click', getExplanation);
+        
+        // --- Initialization ---
+        initializeFirebase();
+    </script>
+</body>
+</html>
